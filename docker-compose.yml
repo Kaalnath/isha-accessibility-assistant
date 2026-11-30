@@ -1,0 +1,30 @@
+name: isha
+
+services:
+  app:
+    image: isha-app
+    container_name: isha-app
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    ports:
+      - "${ISHA_PORT:-8000}:8000"
+    environment:
+      ISHA_LOG_LEVEL: "${ISHA_LOG_LEVEL:-INFO}"
+      ISHA_MAX_UPLOAD_MB: "${ISHA_MAX_UPLOAD_MB:-25}"
+      ISHA_FRAME_INTERVAL_SECONDS: "${ISHA_FRAME_INTERVAL_SECONDS:-1.0}"
+      ISHA_MAX_FRAMES: "${ISHA_MAX_FRAMES:-240}"
+      ISHA_MIN_RUN: "${ISHA_MIN_RUN:-1}"
+      ISHA_WINDOW_SIZE: "${ISHA_WINDOW_SIZE:-1}"
+      ISHA_MIN_CONFIDENCE: "${ISHA_MIN_CONFIDENCE:-}"
+      ISHA_MODEL_DIR: /srv/isha/models
+    volumes:
+      # Trained model files are dropped here; no rebuild is needed. Read-only.
+      - ./models:/srv/isha/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped

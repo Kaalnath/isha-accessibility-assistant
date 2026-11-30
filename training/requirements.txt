@@ -1,0 +1,8 @@
+# Training/experiment environment (separate from the web app).
+# Install in a virtualenv or Colab: pip install -r training/requirements.txt
+numpy>=1.26
+Pillow>=10.0
+mediapipe>=0.10.14
+torch>=2.2
+onnx>=1.16
+onnxruntime>=1.17

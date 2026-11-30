@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Isha: sign to speech, speech to captions</title>
+  <meta name="description" content="Isha helps Deaf and hard-of-hearing people and hearing people talk with each other.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/isha.css') }}">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the tools</a>
+
+  <header class="top">
+    <div class="brand">
+      <h1>Isha</h1>
+      <p>Talk across sign and speech. Record signs and hear them spoken. Read what others say as captions.</p>
+    </div>
+    <section class="support" aria-labelledby="support-title">
+      <h2 id="support-title">What works in this browser</h2>
+      <ul id="support-list">
+        <li><span class="k">Camera recording</span> <span class="v" id="sup-camera">Checking…</span></li>
+        <li><span class="k">Speech recognition</span> <span class="v" id="sup-recognition">Checking…</span></li>
+        <li><span class="k">Spoken output</span> <span class="v" id="sup-synthesis">Checking…</span></li>
+        <li><span class="k">Sign model</span> <span class="v" id="sup-model">Checking…</span></li>
+      </ul>
+    </section>
+  </header>
+
+  <div id="global-notice" class="notice warn" role="alert" hidden></div>
+
+  <main id="main" class="tools">
+
+    <!-- Direction A: sign to speech -->
+    <section class="panel sign" aria-labelledby="sign-title">
+      <h2 id="sign-title">Sign to speech</h2>
+      <p class="lede">Record a short clip of yourself signing. Isha checks it against the signs its model was trained on and reads the result aloud.</p>
+
+      <div id="model-notice" class="notice" role="status" hidden></div>
+
+      <div class="stage">
+        <video id="preview" class="video" autoplay muted playsinline aria-label="Live camera preview" hidden></video>
+        <video id="playback" class="video" controls playsinline aria-label="Your recorded clip" hidden></video>
+        <p id="stage-empty" class="stage-empty">Camera is off. Choose “Enable camera” to see yourself here.</p>
+        <span id="rec-badge" class="badge" hidden>Recording <span id="rec-timer">0:00</span></span>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="btn-camera" class="btn">Enable camera</button>
+        <button type="button" id="btn-rec-start" class="btn rec" disabled>Start recording</button>
+        <button type="button" id="btn-rec-stop" class="btn rec-stop" disabled>Stop recording</button>
+        <button type="button" id="btn-camera-off" class="btn quiet" disabled>Turn camera off</button>
+      </div>
+
+      <div class="options">
+        <label for="sampling">Frame sampling</label>
+        <select id="sampling" aria-describedby="sampling-note"></select>
+      </div>
+      <p id="sampling-note" class="small">Frames are taken after you press Stop recording, not while recording. One frame per second can miss quick movements; choose a denser setting to test.</p>
+
+      <p id="rec-status" class="status" role="status">Camera is off.</p>
+      <progress id="analysis-progress" class="progress" max="100" aria-label="Analysis progress" hidden></progress>
+      <div id="sign-error" class="notice error" role="alert" hidden></div>
+
+      <div id="frames-block" hidden>
+        <h3>Frames prepared from the recording</h3>
+        <p id="frames-summary" class="small"></p>
+        <ul id="frames" class="frames" aria-label="Prepared frames"></ul>
+      </div>
+
+      <div class="result">
+        <h3 id="result-title">Recognized text</h3>
+        <p id="sign-result" class="result-text" role="status" aria-labelledby="result-title">Nothing recognized yet.</p>
+        <p id="analysis-message" class="outcome" role="status" hidden></p>
+        <details id="analysis-details" class="details" hidden>
+          <summary>Analysis details</summary>
+          <dl id="analysis-summary" class="summary"></dl>
+          <h4>Recognized segments</h4>
+          <ol id="analysis-segments" class="segments"></ol>
+        </details>
+        <section id="raw-queue" class="raw-queue" aria-labelledby="raw-queue-title" hidden>
+          <h4 id="raw-queue-title">Raw frame-by-frame predictions</h4>
+          <p class="small">The model's top guess for every analyzed frame, including frames it was not confident about. These are diagnostic evidence only, not confirmed sign-language translations: a top guess can be wrong. Only the recognized text above is treated as a result, and only that text is ever read aloud.</p>
+          <p class="seq-label">Compact sequence <span class="small">(consecutive identical guesses merged; <code>[LOW: x]</code> = below the minimum confidence)</span></p>
+          <p id="raw-compact" class="seq" aria-live="polite"></p>
+          <p class="seq-label">Frame-by-frame sequence</p>
+          <p id="raw-detailed" class="seq"></p>
+          <details id="raw-table-details" class="details">
+            <summary>Per-frame table with top-3 predictions</summary>
+            <div class="table-scroll">
+              <table class="diag">
+                <thead>
+                  <tr><th scope="col">Frame</th><th scope="col">Time</th><th scope="col">Top prediction</th><th scope="col">Confidence</th><th scope="col">Decision</th><th scope="col">Top 3</th></tr>
+                </thead>
+                <tbody id="raw-frames"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+        <div class="controls">
+          <button type="button" id="btn-reanalyze" class="btn quiet" disabled>Analyze again with current sampling</button>
+          <button type="button" id="btn-speak" class="btn" disabled>Read aloud</button>
+          <button type="button" id="btn-speak-stop" class="btn quiet" disabled>Stop reading</button>
+          <label class="check"><input type="checkbox" id="auto-speak" checked> Read results aloud automatically</label>
+        </div>
+        <p id="tts-note" class="small" role="status"></p>
+        <p id="scope-note" class="small">Isha recognizes isolated signs from a fixed list. It does not translate sentences or sign-language grammar, and it cannot recognize signs outside that list.</p>
+        <details class="details">
+          <summary>Supported signs</summary>
+          <p id="supported-signs" class="small">No sign model is loaded, so no signs are supported yet.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Direction B: speech to captions -->
+    <section class="panel hear" aria-labelledby="hear-title">
+      <h2 id="hear-title">Speech to captions</h2>
+      <p class="lede">The other person speaks. Isha shows what they say as large captions while they talk.</p>
+
+      <div class="notice" id="stt-disclosure">
+        Speech recognition is provided by your browser. Support varies by browser, and Chrome and Edge usually send audio to an online service, so this needs an internet connection. It is not an offline feature.
+      </div>
+
+      <div class="controls">
+        <button type="button" id="btn-listen-start" class="btn listen">Start listening</button>
+        <button type="button" id="btn-listen-stop" class="btn rec-stop" disabled>Stop listening</button>
+        <button type="button" id="btn-clear" class="btn quiet">Clear captions</button>
+      </div>
+
+      <div class="options">
+        <label for="caption-lang">Spoken language</label>
+        <select id="caption-lang">
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="en-IN">English (India)</option>
+          <option value="hi-IN">Hindi (India)</option>
+          <option value="te-IN">Telugu (India)</option>
+        </select>
+        <label for="caption-size">Caption size</label>
+        <input type="range" id="caption-size" min="1.5" max="4" step="0.25" value="2.25">
+      </div>
+
+      <p id="listen-status" class="status" role="status">Not listening.</p>
+      <div id="listen-error" class="notice error" role="alert" hidden></div>
+
+      <div id="captions" class="captions" aria-label="Captions">
+        <p id="captions-empty" class="captions-empty">Captions appear here once someone speaks.</p>
+        <div id="caption-lines" aria-live="polite"></div>
+        <p id="caption-interim" class="interim" aria-hidden="true"></p>
+      </div>
+      <p class="small">Punctuation is added by simple rules (English only) and can be wrong. Isha does not store captions or audio.</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Isha v{{ version }} · Prototype. Sign recognition covers only the signs a trained model supports, and works only when that model is installed.</p>
+  </footer>
+
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Phase 2B training dependencies for Google Colab.
+#
+# Colab already ships numpy, scikit-learn, joblib and PyTorch (with CUDA): do NOT reinstall torch there, it can replace the
+# CUDA build. On a machine without PyTorch install it first from https://pytorch.org (torch>=2.1).
+#
+# Everything below is actually imported by the pipeline:
+numpy>=1.26             # all data / decoding / evaluation code
+scikit-learn>=1.3       # reranker fallback (HistGradientBoosting), GroupKFold
+onnx>=1.16              # onnx.checker.check_model on every exported graph
+onnxruntime>=1.17       # ONNX parity, latency and the production-style backend
+xgboost>=2.0            # preferred reranker; the sklearn fallback is used (and reported) if absent
+pytest>=8               # tests/test_seq_ensemble.py
+Flask>=3.0,<4           # imported by the shared test helpers (Phase 1 app must keep working)
+Pillow>=10.0            # imported by the shared test helpers

@@ -1,0 +1,28 @@
+# Environment and secrets
+.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Data, models and generated artifacts (never commit)
+data/
+reports/
+recordings/
+*.mp4
+*.webm
+models/*
+!models/.gitkeep
+!models/README.md
+training/artifacts/    # includes the preserved Colab bundle in training/artifacts/isha_trained_model_bundle/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
